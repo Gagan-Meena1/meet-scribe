@@ -1,0 +1,129 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Serif:ital@0;1&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #080b0f;
+  --bg-1: #0e1318;
+  --bg-2: #141b22;
+  --bg-3: #1c2530;
+  --border: #1f2d3d;
+  --border-bright: #2a3f57;
+  --text: #e8edf3;
+  --text-2: #8fa3b8;
+  --text-3: #4d6478;
+  --accent: #00d4ff;
+  --accent-dim: rgba(0, 212, 255, 0.12);
+  --accent-glow: rgba(0, 212, 255, 0.25);
+  --green: #00e5a0;
+  --green-dim: rgba(0, 229, 160, 0.1);
+  --red: #ff4d6d;
+  --red-dim: rgba(255, 77, 109, 0.1);
+  --amber: #ffb830;
+  --amber-dim: rgba(255, 184, 48, 0.1);
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Mono', monospace;
+  --font-serif: 'Instrument Serif', serif;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,212,255,0.06) 0%, transparent 60%),
+    var(--bg);
+}
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg-1); }
+::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+::selection { background: var(--accent-dim); color: var(--accent); }
+
+@layer components {
+  .glass {
+    background: rgba(14,19,24,0.7);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+  }
+  .glow-accent {
+    box-shadow: 0 0 0 1px var(--accent-glow), 0 0 20px var(--accent-dim);
+  }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border-radius: 10px; font-weight: 500;
+    transition: all 0.2s; cursor: pointer;
+    background: var(--accent); color: var(--bg);
+    font-family: var(--font-display); font-size: 0.875rem;
+    letter-spacing: 0.02em; border: none;
+  }
+  .btn-primary:hover { background: #33dcff; transform: translateY(-1px); box-shadow: 0 8px 24px var(--accent-glow); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border-radius: 10px; font-weight: 500;
+    transition: all 0.2s; cursor: pointer;
+    background: transparent; color: var(--text-2);
+    font-family: var(--font-display); font-size: 0.875rem;
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--border-bright); color: var(--text); background: var(--bg-2); }
+  .input-field {
+    width: 100%; padding: 12px 16px; border-radius: 10px;
+    transition: all 0.2s; outline: none;
+    background: var(--bg-1); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-body); font-size: 0.875rem;
+  }
+  .input-field::placeholder { color: var(--text-3); }
+  .input-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  .card {
+    border-radius: 14px; transition: all 0.2s;
+    background: var(--bg-1); border: 1px solid var(--border);
+  }
+  .card:hover { border-color: var(--border-bright); }
+  .label {
+    display: block; font-size: 0.7rem; font-weight: 500; margin-bottom: 6px;
+    color: var(--text-3); font-family: var(--font-display);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+@keyframes float {
+  0%,100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.animate-fade-up { animation: fade-up 0.4s ease forwards; }
+.animate-float { animation: float 3s ease-in-out infinite; }
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-2) 25%, var(--bg-3) 50%, var(--bg-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 6px;
+}
+.pulse-ring::after {
+  content:''; position:absolute; inset:0; border-radius:50%;
+  border: 2px solid var(--red);
+  animation: pulse-ring 1.5s ease-out infinite;
+}
