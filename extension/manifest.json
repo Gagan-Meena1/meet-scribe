@@ -3,19 +3,16 @@
   "name": "MeetScribe — AI Meeting Scribe",
   "version": "1.0.0",
   "description": "Captures Google Meet captions and sends them to MeetScribe for AI summarization.",
-  "permissions": ["activeTab", "storage", "scripting"],
-  "host_permissions": ["https://meet.google.com/*", "https://meetscribe.vercel.app/*", "http://localhost:3000/*"],
+  "permissions": ["activeTab", "storage", "scripting", "tabs"],
+  "host_permissions": [
+    "https://meet.google.com/*",
+    "http://localhost:3000/*",
+    "https://*.vercel.app/*"
+  ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "MeetScribe"
   },
-  "content_scripts": [
-    {
-      "matches": ["https://meet.google.com/*"],
-      "js": ["content.js"],
-      "run_at": "document_idle"
-    }
-  ],
   "background": {
     "service_worker": "background.js"
   },

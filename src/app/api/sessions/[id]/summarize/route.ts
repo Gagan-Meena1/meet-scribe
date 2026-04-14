@@ -4,6 +4,32 @@ import { sql } from "@/lib/db";
 import { generateMeetingSummary } from "@/lib/gemini";
 import { uploadToS3, buildS3Key } from "@/lib/s3";
 
+
+const EXTENSION_ORIGIN = "chrome-extension://"; // wildcard handled below
+
+function getCorsHeaders(req: NextRequest) {
+  const origin = req.headers.get("origin") ?? "";
+  const allowed =
+    origin.startsWith("chrome-extension://") ||
+    origin === "https://meet.google.com" ||
+    origin === "https://meetscribe.vercel.app";
+
+  return {
+    "Access-Control-Allow-Origin": allowed ? origin : "https://meetscribe.vercel.app",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, x-extension-secret",
+    // ✅ No credentials header — extensions don't need it
+  };
+}
+
+export async function OPTIONS(req: NextRequest) {
+  return new Response(null, {
+    status: 204,
+    headers: getCorsHeaders(req),
+  });
+}
+
+
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(_req: NextRequest, { params }: Params) {

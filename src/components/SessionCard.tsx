@@ -55,7 +55,9 @@ export function SessionCard({ session, index }: { session: any; index: number })
           </div>
           <span style={{ fontSize: "0.7rem", color: "var(--text-3)" }}>{formatRelativeTime(session.createdAt)}</span>
           {session.duration && <span style={{ fontSize: "0.7rem", color: "var(--text-3)" }}>{formatDuration(session.duration)}</span>}
-          <span style={{ fontSize: "0.7rem", color: "var(--text-3)" }}>{session._count.chunks} chunks</span>
+          <span style={{ fontSize: "0.7rem", color: "var(--text-3)" }}>{session._count?.chunks != null && (
+  <span style={{ fontSize: "0.7rem", color: "var(--text-3)" }}>{session._count.chunks} chunks</span>
+)}</span>
         </div>
 
         <span style={{ color: "var(--text-3)", fontSize: "1rem", flexShrink: 0 }}>→</span>

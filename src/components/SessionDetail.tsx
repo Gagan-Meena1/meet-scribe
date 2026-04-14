@@ -162,6 +162,11 @@ function StatusBadge({ status }: { status: string }) {
     </div>
   );
 }
+function toArray(val: any): any[] {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  try { return JSON.parse(val); } catch { return []; }
+}
 
 function SummaryView({ summary, sentiment }: { summary: any; sentiment: any }) {
   return (
@@ -186,8 +191,8 @@ function SummaryView({ summary, sentiment }: { summary: any; sentiment: any }) {
         <div className="card" style={{ padding: 24 }}>
           <h3 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "0.875rem", margin: "0 0 16px", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-3)" }}>🔑 Key Points</h3>
           <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
-            {(summary.keyPoints as string[]).map((pt, i) => (
-              <li key={i} style={{ display: "flex", gap: 10, fontSize: "0.875rem", color: "var(--text-2)" }}>
+{toArray(summary.keyPoints ?? summary.key_points).map((pt, i) => (
+                <li key={i} style={{ display: "flex", gap: 10, fontSize: "0.875rem", color: "var(--text-2)" }}>
                 <span style={{ color: "var(--accent)", fontFamily: "var(--font-display)", fontWeight: 700, flexShrink: 0, fontSize: "0.75rem", marginTop: 2 }}>0{i+1}</span>
                 <span style={{ lineHeight: 1.5 }}>{pt}</span>
               </li>
@@ -198,9 +203,9 @@ function SummaryView({ summary, sentiment }: { summary: any; sentiment: any }) {
         {/* Decisions */}
         <div className="card" style={{ padding: 24 }}>
           <h3 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "0.875rem", margin: "0 0 16px", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-3)" }}>✅ Decisions</h3>
-          {(summary.decisions as string[]).length > 0 ? (
+{toArray(summary.decisions).length > 0 ? (
             <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
-              {(summary.decisions as string[]).map((d, i) => (
+    {toArray(summary.decisions).map((d, i) => (
                 <li key={i} style={{ fontSize: "0.875rem", color: "var(--text-2)", lineHeight: 1.5, paddingLeft: 12, borderLeft: "2px solid var(--green)" }}>{d}</li>
               ))}
             </ul>
@@ -209,12 +214,12 @@ function SummaryView({ summary, sentiment }: { summary: any; sentiment: any }) {
       </div>
 
       {/* Action Items */}
-      {(summary.actionItems as any[]).length > 0 && (
+{toArray(summary.actionItems ?? summary.action_items).length > 0 && (
         <div className="card" style={{ padding: 24 }}>
           <h3 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "0.875rem", margin: "0 0 16px", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-3)" }}>📋 Action Items</h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {(summary.actionItems as any[]).map((item, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 16px", borderRadius: 10, background: "var(--bg-2)", border: "1px solid var(--border)" }}>
+  {toArray(summary.actionItems ?? summary.action_items).map((item, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 16px", borderRadius: 10, background: "var(--bg-2)", border: "1px solid var(--border)" }}>
                 <span style={{ fontSize: "0.7rem", color: "var(--accent)", fontFamily: "var(--font-display)", fontWeight: 700, marginTop: 2, flexShrink: 0 }}>#{i+1}</span>
                 <div style={{ flex: 1 }}>
                   <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text)" }}>{item.task}</p>

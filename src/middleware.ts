@@ -6,8 +6,10 @@ export default auth((req) => {
   const isAuthPage = req.nextUrl.pathname.startsWith("/login") || req.nextUrl.pathname.startsWith("/signup");
   const isApiAuth = req.nextUrl.pathname.startsWith("/api/auth");
   const isPublic = req.nextUrl.pathname === "/";
+  const isExtensionApi = req.nextUrl.pathname.startsWith("/api/sessions"); // ← add this
+  const isPreflight = req.method === "OPTIONS";                            // ← and this
 
-  if (isApiAuth || isPublic) return NextResponse.next();
+  if (isApiAuth || isPublic || isExtensionApi || isPreflight) return NextResponse.next();
   if (isAuthPage && isLoggedIn) return NextResponse.redirect(new URL("/dashboard", req.url));
   if (!isAuthPage && !isLoggedIn) return NextResponse.redirect(new URL("/login", req.url));
 

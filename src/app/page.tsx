@@ -29,10 +29,10 @@ export default async function HomePage() {
         </p>
 
         <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-          <Link href="/signup" className="btn-primary" style={{ fontSize: "1rem", padding: "14px 32px" }}>
+          <Link href="/authPages/signup" className="btn-primary" style={{ fontSize: "1rem", padding: "14px 32px" }}>
             Get Started Free
           </Link>
-          <Link href="/login" className="btn-ghost" style={{ fontSize: "1rem", padding: "14px 32px" }}>
+          <Link href="/authPages/login" className="btn-ghost" style={{ fontSize: "1rem", padding: "14px 32px" }}>
             Sign In
           </Link>
         </div>

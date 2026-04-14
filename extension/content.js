@@ -1,71 +1,71 @@
 /**
  * MeetScribe Content Script
- * Runs inside meet.google.com — reads live captions from the DOM
- * and POSTs transcript chunks to the MeetScribe backend.
+ * Injected into meet.google.com
+ * Waits for session ID from popup before capturing anything
  */
 
-const API_BASE = "https://meetscribe.vercel.app"; // update after deploy
-const CAPTION_SELECTORS = [
-  '[jsname="tgaKEf"]',           // Primary caption container
-  '.a4cQT',                      // Alternative caption div
-  '[data-message-text]',         // Data attribute approach
-  '.CNusmb span',                // Span within caption bubble
-];
-
 let sessionId = null;
+let apiBase = "http://localhost:3000";
 let sequenceNo = 0;
 let lastText = "";
 let sendBuffer = [];
 let sendTimer = null;
 let observer = null;
-let startTime = Date.now();
 
-// ── Init ──────────────────────────────────────────────────────────────────────
-chrome.storage.local.get(["sessionId", "apiBase"], (data) => {
-  if (!data.sessionId) {
-    console.log("[MeetScribe] No session ID set. Open the extension popup.");
-    return;
+// Caption selectors - try multiple since Google changes these
+const CAPTION_SELECTORS = [
+  '[jsname="tgaKEf"]',
+  '.a4cQT',
+  '.TBMuR',
+  '[class*="caption"]',
+  '.CNusmb',
+  '[data-message-text]',
+];
+
+// ── Listen for messages from popup ───────────────────────────────────────────
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg.type === "PING") {
+    sendResponse({ alive: true });
+    return true;
   }
-  sessionId = data.sessionId;
-  const base = data.apiBase || API_BASE;
-  init(base);
-});
 
-chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === "SET_SESSION") {
     sessionId = msg.sessionId;
-    init(msg.apiBase || API_BASE);
+    apiBase = msg.apiBase || "http://localhost:3000";
+    console.log("[MeetScribe] Session set:", sessionId, "API:", apiBase);
+    startCapturing();
+    sendResponse({ ok: true });
+    return true;
   }
+
   if (msg.type === "STOP_SESSION") {
     stopCapturing();
-    flushBuffer(msg.apiBase || API_BASE);
-  }
-  if (msg.type === "GET_STATUS") {
-    chrome.runtime.sendMessage({
-      type: "STATUS",
-      active: !!observer,
-      chunks: sequenceNo,
-      elapsed: Math.floor((Date.now() - startTime) / 1000),
+    flushBuffer().then(() => {
+      sendResponse({ ok: true, chunks: sequenceNo });
     });
+    return true; // async response
+  }
+
+  if (msg.type === "GET_STATUS") {
+    sendResponse({ active: !!observer, chunks: sequenceNo, sessionId });
+    return true;
   }
 });
 
-// ── Core ──────────────────────────────────────────────────────────────────────
-function init(apiBase) {
-  console.log("[MeetScribe] Starting caption capture for session:", sessionId);
-  startTime = Date.now();
-  observeCaptions(apiBase);
-  scheduleFlush(apiBase);
-}
+// ── Core capture logic ────────────────────────────────────────────────────────
+function startCapturing() {
+  if (observer) {
+    console.log("[MeetScribe] Already capturing");
+    return;
+  }
+  console.log("[MeetScribe] Starting caption capture...");
 
-function observeCaptions(apiBase) {
   observer = new MutationObserver(() => {
     const text = extractCaptionText();
-    if (text && text !== lastText && text.trim().length > 5) {
-      lastText = text;
-      const speaker = extractSpeaker();
-      sendBuffer.push({ content: text, speaker, sequenceNo: sequenceNo++ });
-    }
+    if (!text || text === lastText || text.trim().length < 3) return;
+    lastText = text;
+    const speaker = extractSpeaker();
+    sendBuffer.push({ content: text, speaker: speaker || null, sequenceNo: sequenceNo++ });
   });
 
   observer.observe(document.body, {
@@ -73,63 +73,56 @@ function observeCaptions(apiBase) {
     subtree: true,
     characterData: true,
   });
-}
 
-function extractCaptionText() {
-  for (const selector of CAPTION_SELECTORS) {
-    const el = document.querySelector(selector);
-    if (el && el.textContent?.trim()) return el.textContent.trim();
-  }
-  return null;
-}
-
-function extractSpeaker() {
-  // Try to find speaker name near caption
-  const speakerEl = document.querySelector('[jsname="r4nke"]') ||
-                    document.querySelector('.zs7s8d') ||
-                    document.querySelector('[data-sender-name]');
-  return speakerEl?.textContent?.trim() || null;
-}
-
-function scheduleFlush(apiBase) {
-  sendTimer = setInterval(() => flushBuffer(apiBase), 8000); // send every 8s
-}
-
-async function flushBuffer(apiBase) {
-  if (!sendBuffer.length || !sessionId) return;
-  const toSend = [...sendBuffer];
-  sendBuffer = [];
-
-  for (const chunk of toSend) {
-    try {
-      await fetch(`${apiBase}/api/sessions/${sessionId}/chunks`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(chunk),
-      });
-    } catch (e) {
-      console.warn("[MeetScribe] Failed to send chunk:", e);
-      sendBuffer.unshift(chunk); // re-queue on failure
-    }
-  }
+  // Flush buffer every 8 seconds
+  sendTimer = setInterval(flushBuffer, 8000);
+  console.log("[MeetScribe] Capture started. Listening for captions...");
 }
 
 function stopCapturing() {
   if (observer) { observer.disconnect(); observer = null; }
   if (sendTimer) { clearInterval(sendTimer); sendTimer = null; }
+  console.log("[MeetScribe] Capture stopped. Total chunks:", sequenceNo);
 }
 
-// Auto-detect meeting end
-const leaveButtonSelectors = ['[jsname="CQylAd"]', '[data-call-ended]'];
-const leaveObserver = new MutationObserver(() => {
-  const ended = leaveButtonSelectors.some(s => {
-    const el = document.querySelector(s);
-    return el && (el.getAttribute("aria-label") || "").toLowerCase().includes("left");
-  });
-  if (ended) {
-    stopCapturing();
-    chrome.runtime.sendMessage({ type: "MEETING_ENDED", sessionId, chunks: sequenceNo });
+function extractCaptionText() {
+  for (const selector of CAPTION_SELECTORS) {
+    try {
+      const els = document.querySelectorAll(selector);
+      if (els.length > 0) {
+        const text = Array.from(els).map(el => el.textContent?.trim()).filter(Boolean).join(" ");
+        if (text) return text;
+      }
+    } catch {}
   }
-});
-leaveObserver.observe(document.body, { childList: true, subtree: true });
+  return null;
+}
+
+function extractSpeaker() {
+  const selectors = ['[jsname="r4nke"]', '.zs7s8d', '.KF4T6b', '[data-sender-name]'];
+  for (const sel of selectors) {
+    try {
+      const el = document.querySelector(sel);
+      if (el?.textContent?.trim()) return el.textContent.trim();
+    } catch {}
+  }
+  return null;
+}
+
+async function flushBuffer() {
+  if (!sendBuffer.length || !sessionId) return;
+  const toSend = [...sendBuffer];
+  sendBuffer = [];
+
+  chrome.runtime.sendMessage({
+    type: "SEND_CHUNKS",
+    chunks: toSend,
+    sessionId,
+    apiBase,
+  }, (response) => {
+    if (!response?.ok) {
+      // re-queue failed chunks
+      sendBuffer.unshift(...toSend);
+    }
+  });
+}

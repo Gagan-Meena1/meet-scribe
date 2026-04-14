@@ -1,17 +1,17 @@
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/db";
+import { sql, MeetSession } from "@/lib/db";
 import { NewSessionForm } from "@/components/NewSessionForm";
 import { SessionCard } from "@/components/SessionCard";
 import { ExtensionBanner } from "@/components/ExtensionBanner";
 
 export default async function DashboardPage() {
   const session = await auth();
-  const sessions = await prisma.meetSession.findMany({
-    where: { userId: session!.user!.id! },
-    include: { summary: { select: { overview: true, sentiment: true, keyPoints: true } }, _count: { select: { chunks: true } } },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-  });
+  const sessions = await sql<MeetSession[]>`
+  SELECT * FROM meet_sessions 
+  WHERE user_id = ${session!.user!.id!}
+  ORDER BY created_at DESC
+  LIMIT 20
+`;
 
   const stats = {
     total: sessions.length,

@@ -31,7 +31,7 @@ TRANSCRIPT:
 export async function generateMeetingSummary(
   transcript: string
 ): Promise<MeetSummary> {
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
 
   const result = await model.generateContent(SUMMARY_PROMPT + transcript);
   const text = result.response.text().trim();
@@ -44,7 +44,7 @@ export async function generateMeetingSummary(
 }
 
 export async function generateQuickInsight(text: string): Promise<string> {
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
   const result = await model.generateContent(
     `In one sentence, what is the most important thing discussed here?\n\n${text}`
   );

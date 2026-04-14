@@ -2,50 +2,95 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MeetScribe</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { width: 320px; font-family: 'Segoe UI', system-ui, sans-serif; background: #080b0f; color: #e8edf3; }
-  .header { padding: 16px 20px; background: linear-gradient(135deg, #0e1318, #141b22); border-bottom: 1px solid #1f2d3d; display: flex; align-items: center; gap: 10px; }
-  .logo { font-weight: 800; font-size: 1.1rem; }
-  .logo span { color: #00d4ff; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #4d6478; margin-left: auto; }
-  .dot.active { background: #ff4d6d; animation: pulse 1.5s infinite; }
-  .body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-  label { font-size: 0.65rem; color: #4d6478; text-transform: uppercase; letter-spacing: 0.08em; display: block; margin-bottom: 5px; }
-  input { width: 100%; padding: 9px 12px; border-radius: 8px; background: #0e1318; border: 1px solid #1f2d3d; color: #e8edf3; font-size: 0.8rem; outline: none; }
-  input:focus { border-color: #00d4ff; }
-  .btn { width: 100%; padding: 10px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
-  .btn-primary { background: #00d4ff; color: #080b0f; }
-  .btn-primary:hover { background: #33dcff; }
-  .btn-stop { background: #ff4d6d22; color: #ff4d6d; border: 1px solid #ff4d6d44; }
-  .btn-stop:hover { background: #ff4d6d33; }
-  .status { padding: 10px 14px; border-radius: 8px; background: #0e1318; border: 1px solid #1f2d3d; font-size: 0.78rem; color: #8fa3b8; }
-  .status.active { border-color: #ff4d6d44; background: #ff4d6d11; color: #ff4d6d; }
-  .link { font-size: 0.75rem; color: #00d4ff; text-decoration: none; text-align: center; display: block; }
-  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 340px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #080b0f; color: #e8edf3; }
+
+.header { padding: 14px 18px; background: #0e1318; border-bottom: 1px solid #1f2d3d; display: flex; align-items: center; justify-content: space-between; }
+.logo { font-weight: 800; font-size: 1.1rem; letter-spacing: -0.02em; }
+.logo span { color: #00d4ff; }
+.live-badge { display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: #ff4d6d22; border: 1px solid #ff4d6d44; font-size: 0.65rem; font-weight: 600; color: #ff4d6d; display: none; }
+.live-badge.show { display: flex; }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: #ff4d6d; animation: pulse 1.5s infinite; }
+
+.body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+
+.step { display: flex; gap: 10px; align-items: flex-start; }
+.step-num { width: 22px; height: 22px; border-radius: 50%; background: #00d4ff22; border: 1px solid #00d4ff44; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; color: #00d4ff; flex-shrink: 0; margin-top: 2px; }
+.step-content { flex: 1; }
+.step-label { font-size: 0.7rem; font-weight: 600; color: #8fa3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+
+label { font-size: 0.7rem; color: #4d6478; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 5px; }
+input { width: 100%; padding: 9px 12px; border-radius: 8px; background: #0e1318; border: 1px solid #1f2d3d; color: #e8edf3; font-size: 0.8rem; outline: none; font-family: 'SF Mono', monospace; }
+input:focus { border-color: #00d4ff; }
+
+.btn { width: 100%; padding: 11px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; letter-spacing: 0.01em; }
+.btn-start { background: #00d4ff; color: #080b0f; }
+.btn-start:hover { background: #33dcff; transform: translateY(-1px); }
+.btn-start:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-stop { background: #ff4d6d22; color: #ff4d6d; border: 1px solid #ff4d6d44; display: none; }
+.btn-stop:hover { background: #ff4d6d33; }
+.btn-stop.show { display: block; }
+
+.status-box { padding: 10px 14px; border-radius: 8px; background: #0e1318; border: 1px solid #1f2d3d; font-size: 0.78rem; color: #8fa3b8; line-height: 1.5; }
+.status-box.active { border-color: #ff4d6d44; background: #ff4d6d11; color: #ff4d6d; }
+.status-box.success { border-color: #00e5a044; background: #00e5a011; color: #00e5a0; }
+.status-box.error { border-color: #ff4d6d44; background: #ff4d6d11; color: #ff4d6d; }
+
+.chunks-counter { font-size: 0.7rem; color: #4d6478; text-align: center; }
+.chunks-counter span { color: #00d4ff; font-weight: 700; }
+
+.divider { height: 1px; background: #1f2d3d; }
+
+.link { font-size: 0.75rem; color: #00d4ff; text-decoration: none; text-align: center; display: block; opacity: 0.8; }
+.link:hover { opacity: 1; }
+
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
 </style>
 </head>
 <body>
 <div class="header">
   <div class="logo">Meet<span>Scribe</span></div>
-  <div class="dot" id="statusDot"></div>
+  <div class="live-badge" id="liveBadge"><div class="live-dot"></div> LIVE</div>
 </div>
+
 <div class="body">
-  <div>
-    <label>Session ID</label>
-    <input id="sessionId" placeholder="Paste from MeetScribe dashboard" />
+  <!-- Step 1 -->
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-content">
+      <div class="step-label">Paste Session ID from dashboard</div>
+      <input id="sessionId" placeholder="e.g. c5f7f0ac-2130-4570..." spellcheck="false" />
+    </div>
   </div>
-  <div>
-    <label>App URL (leave default)</label>
-    <input id="apiBase" placeholder="https://meetscribe.vercel.app" />
+
+  <!-- Step 2 -->
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-content">
+      <div class="step-label">App URL (only change if custom domain)</div>
+      <input id="apiBase" placeholder="http://localhost:3000" spellcheck="false" />
+    </div>
   </div>
-  <button class="btn btn-primary" id="startBtn">🎙️ Start Capturing</button>
-  <button class="btn btn-stop" id="stopBtn" style="display:none">⏹ Stop & Summarize</button>
-  <div class="status" id="statusBox">Not active. Paste your session ID and start.</div>
-  <a href="https://meetscribe.vercel.app/dashboard" target="_blank" class="link">Open Dashboard ↗</a>
+
+  <div class="divider"></div>
+
+  <button class="btn btn-start" id="startBtn">🎙️ Start Capturing</button>
+  <button class="btn btn-stop" id="stopBtn">⏹ Stop & Generate Summary</button>
+
+  <div class="status-box" id="statusBox">
+    Paste your Session ID from the MeetScribe dashboard, then click Start.
+  </div>
+
+  <div class="chunks-counter" id="chunksCounter" style="display:none">
+    Captured <span id="chunkCount">0</span> transcript chunks
+  </div>
+
+  <div class="divider"></div>
+  <a href="http://localhost:3000/dashboard" target="_blank" class="link">Open Dashboard ↗</a>
 </div>
+
 <script src="popup.js"></script>
 </body>
 </html>

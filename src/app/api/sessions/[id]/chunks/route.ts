@@ -11,21 +11,53 @@ const chunkSchema = z.object({
 
 type Params = { params: Promise<{ id: string }> };
 
-export async function POST(req: NextRequest, { params }: Params) {
-  const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const { id } = await params;
+function getCorsHeaders(req: NextRequest) {
+  const origin = req.headers.get("origin") ?? "";
+  const isAllowed =
+    origin.startsWith("chrome-extension://") ||
+    origin === "https://meet.google.com" ||
+    origin === "http://localhost:3000" ||
+    origin === "https://meetscribe.vercel.app";
 
-  const [meetSession] = await sql`
-    SELECT id, status FROM meet_sessions WHERE id = ${id} AND user_id = ${session.user.id}
-  `;
-  if (!meetSession) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return {
+    "Access-Control-Allow-Origin": isAllowed ? origin : "https://meetscribe.vercel.app",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  };
+}
+
+export async function OPTIONS(req: NextRequest) {
+  return new Response(null, { status: 204, headers: getCorsHeaders(req) });
+}
+
+export async function POST(req: NextRequest, { params }: Params) {
+  const { id } = await params;
+  const corsHeaders = getCorsHeaders(req);
+
+  let userId: string | null = null;
+  try {
+    const session = await auth();
+    userId = session?.user?.id ?? null;
+  } catch {}
+
+  const [meetSession] = userId
+    ? await sql`SELECT id, status, user_id FROM meet_sessions WHERE id = ${id} AND user_id = ${userId}`
+    : await sql`SELECT id, status, user_id FROM meet_sessions WHERE id = ${id}`;
+
+  if (!meetSession) {
+    return NextResponse.json({ error: "Session not found" }, { status: 404, headers: corsHeaders });
+  }
   if (meetSession.status === "COMPLETED" || meetSession.status === "FAILED") {
-    return NextResponse.json({ error: "Session already ended" }, { status: 400 });
+    return NextResponse.json({ error: "Session already ended" }, { status: 400, headers: corsHeaders });
   }
 
   const body = await req.json();
-  const { content, speaker, sequenceNo } = chunkSchema.parse(body);
+  const parsed = chunkSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400, headers: corsHeaders });
+  }
+
+  const { content, speaker, sequenceNo } = parsed.data;
 
   if (meetSession.status === "PENDING") {
     await sql`UPDATE meet_sessions SET status='ACTIVE', started_at=NOW(), updated_at=NOW() WHERE id=${id}`;
@@ -36,12 +68,15 @@ export async function POST(req: NextRequest, { params }: Params) {
     VALUES (uuid_generate_v4()::text, ${id}, ${content}, ${speaker ?? null}, ${sequenceNo}, NOW())
     RETURNING *
   `;
-  return NextResponse.json({ chunk }, { status: 201 });
+
+  return NextResponse.json({ chunk }, { status: 201, headers: corsHeaders });
 }
 
-export async function GET(_req: NextRequest, { params }: Params) {
+export async function GET(req: NextRequest, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: getCorsHeaders(req) });
+  }
   const { id } = await params;
 
   const chunks = await sql`
@@ -50,5 +85,5 @@ export async function GET(_req: NextRequest, { params }: Params) {
     WHERE tc.meet_session_id = ${id} AND ms.user_id = ${session.user.id}
     ORDER BY tc.sequence_no ASC
   `;
-  return NextResponse.json({ chunks });
+  return NextResponse.json({ chunks }, { headers: getCorsHeaders(req) });
 }
