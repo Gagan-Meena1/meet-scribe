@@ -7,6 +7,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       for (const chunk of chunks) {
         try {
           const res = await fetch(`${apiBase}/api/sessions/${sessionId}/chunks`, {
+            
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(chunk),
@@ -27,7 +28,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     chrome.storage.local.get(["sessionId", "apiBase"], async (data) => {
       if (!data.sessionId) return;
       try {
-        await fetch(`${data.apiBase || "http://localhost:3000"}/api/sessions/${data.sessionId}/summarize`, {
+        await fetch(`${data.apiBase || "https://meet-scribe-1gmw.vercel.app"}/api/sessions/${data.sessionId}/summarize`, {
           method: "POST",
         });
         chrome.notifications.create({

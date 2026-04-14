@@ -12,7 +12,7 @@ let chunkPollInterval = null;
 // ── Load saved state ──────────────────────────────────────────────────────────
 chrome.storage.local.get(["sessionId", "apiBase", "capturing"], (data) => {
   if (data.sessionId) sessionIdInput.value = data.sessionId;
-  apiBaseInput.value = data.apiBase || "http://localhost:3000";
+  apiBaseInput.value = data.apiBase || "https://meet-scribe-1gmw.vercel.app";
   if (data.capturing) setActive(true);
 });
 
