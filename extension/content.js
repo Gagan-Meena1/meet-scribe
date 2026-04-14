@@ -4,7 +4,7 @@
  */
 
 let sessionId = null;
-let apiBase = "https://meet-scribe-1gmw.vercel.app" || "http://localhost:3000";
+let apiBase = "http://localhost:3000";
 let sequenceNo = 0;
 let lastText = "";
 let sendBuffer = [];
@@ -78,7 +78,7 @@ function extractCaptionText() {
           .join(" ");
         if (text) return text;
       }
-    } catch {}
+    } catch { }
   }
   return null;
 }
@@ -88,7 +88,7 @@ function extractSpeaker() {
     try {
       const el = document.querySelector(sel);
       if (el?.textContent?.trim()) return el.textContent.trim();
-    } catch {}
+    } catch { }
   }
   return null;
 }
