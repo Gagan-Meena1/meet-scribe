@@ -19,8 +19,8 @@ export function SessionCard({ session, index }: { session: any; index: number })
 
   return (
     <Link href={`/dashboard/sessions/${session.id}`} style={{ textDecoration: "none" }}>
-      <div className="card" style={{ padding: "20px 24px", display: "flex", alignItems: "center", gap: 20, cursor: "pointer", animationDelay: `${index * 0.05}s` }} className="card animate-fade-up">
-        {/* Status indicator */}
+        <div className="card animate-fade-up" style={{ padding: "20px 24px", display: "flex", alignItems: "center", gap: 20, cursor: "pointer", animationDelay: `${index * 0.05}s` }}>
+          {/* Status indicator */}
         <div style={{ position: "relative", flexShrink: 0 }}>
           <div style={{ width: 10, height: 10, borderRadius: "50%", background: cfg.dot }} />
           {session.status === "ACTIVE" && (
